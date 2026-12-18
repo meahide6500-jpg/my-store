@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurelien Dhaka — Clothing Store</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; }
+    .font-serif-brand { font-family: 'Cormorant Garamond', serif; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes modalPop { from { opacity: 0; transform: scale(0.96) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes slideLeft { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    @keyframes successPop { 0% { opacity: 0; transform: scale(0.82); } 65% { transform: scale(1.04); } 100% { opacity: 1; transform: scale(1); } }
+    .anim-fade-up { animation: fadeUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-modal-pop { animation: modalPop 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-slide-left { animation: slideLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-success-pop { animation: successPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+  </style>
+</head>
+<body class="bg-[#F8F6F2] text-[#1A1A1A] antialiased">
+  <div id="app"></div>
+  <div id="modalRoot"></div>
+
+  <script>
+    const STORAGE_KEY = 'bd_clothing_erp_free_v1'; // old local-only data (used once to seed the shared store)
+    const CACHE_KEY = 'aurelien_public_cache_v1';
+    const API_URL = '/api'; // Netlify Function (netlify/functions/api.mjs)
+    const hasApi = () => !!API_URL;
+    const DEFAULT_DATA = {
+      settings: {
+        storeName: 'AURELIEN DHAKA',
+        announcement: 'Complimentary shipping on orders over ৳3,000 | Cash on Delivery Available',
+        heroTitle: 'Timeless Design. Modern Essence.',
+        heroSubtitle: 'Discover effortless shirts, tees, jeans, and tailored trousers crafted for everyday comfort in Bangladesh.',
+        heroImage: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1400&q=80',
+        whatsappNumber: '8801700000000',
+        contactPhone: '+880 1700-000000',
+        address: 'Banani, Road 11, Dhaka, Bangladesh',
+        insideDhakaCharge: 70,
+        outsideDhakaCharge: 130,
+        freeDeliveryOver: 3000,
+        bkashNumber: '01700-000000 (Personal)',
+        nagadNumber: '01700-000000 (Personal)',
+        bankInfo: 'City Bank Ltd | A/C: 1234567890 | Banani Branch | Routing: 225260431',
+        adminPass: 'admin123'
+      },
+      products: [
+        {
+          id: 'p1', sku: 'SH-OXF-01', name: 'Classic Oxford Casual Shirt', category: 'Shirts',
+          description: '100% breathable combed cotton Oxford weave. Tailored smart-casual fit for Dhaka weather.',
+          image: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=800&q=80', videoUrl: '', isSample: true,
+          variants: [
+            { id: 'v1', color: 'Black', colorHex: '#1A1A1A', size: 'M', cost: 850, price: 1650, discountPrice: 1450, stock: 12 },
+            { id: 'v2', color: 'Black', colorHex: '#1A1A1A', size: 'L', cost: 850, price: 1650, discountPrice: 1450, stock: 15 },
+            { id: 'v3', color: 'Ivory', colorHex: '#EAE4D8', size: 'M', cost: 850, price: 1650, discountPrice: null, stock: 8 },
+            { id: 'v4', color: 'Ivory', colorHex: '#EAE4D8', size: 'XL', cost: 850, price: 1650, discountPrice: null, stock: 4 }
+          ]
+        },
+        {
+          id: 'p2', sku: 'TS-SUP-02', name: 'Heavyweight Supima Cotton Tee', category: 'T-Shirts',
+          description: '220 GSM premium interlock knit t-shirt with clean neckline and soft drape.',
+          image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80', videoUrl: '', isSample: true,
+          variants: [
+            { id: 'v5', color: 'Charcoal', colorHex: '#333333', size: 'M', cost: 420, price: 950, discountPrice: 850, stock: 20 },
+            { id: 'v6', color: 'Charcoal', colorHex: '#333333', size: 'L', cost: 420, price: 950, discountPrice: 850, stock: 18 },
+            { id: 'v7', color: 'Sand', colorHex: '#CBBBA0', size: 'L', cost: 420, price: 950, discountPrice: null, stock: 10 }
+          ]
+        },
+        {
+          id: 'p3', sku: 'JN-SLM-03', name: 'Slim Tapered Stretch Jeans', category: 'Jeans',
+          description: '11.5 oz comfort-stretch denim engineered for durability and clean silhouette.',
+          image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?auto=format&fit=crop&w=800&q=80', videoUrl: '', isSample: true,
+          variants: [
+            { id: 'v8', color: 'Indigo', colorHex: '#233044', size: 'M', cost: 1100, price: 2250, discountPrice: 1990, stock: 9 },
+            { id: 'v9', color: 'Indigo', colorHex: '#233044', size: 'L', cost: 1100, price: 2250, discountPrice: 1990, stock: 11 },
+            { id: 'v10', color: 'Washed Black', colorHex: '#2B2B2B', size: 'XL', cost: 1100, price: 2250, discountPrice: null, stock: 3 }
+          ]
+        },
+        {
+          id: 'p4', sku: 'TR-PLT-04', name: 'Tailored Pleated Trousers', category: 'Trousers',
+          description: 'Relaxed luxury drape trousers suitable for office and evening wear.',
+          image: 'https://images.unsplash.com/photo-1473966968600-fa801b869a1a?auto=format&fit=crop&w=800&q=80', videoUrl: '', isSample: true,
+          variants: [
+            { id: 'v11', color: 'Beige', colorHex: '#D5C7B2', size: 'M', cost: 1050, price: 2450, discountPrice: null, stock: 7 },
+            { id: 'v12', color: 'Beige', colorHex: '#D5C7B2', size: 'L', cost: 1050, price: 2450, discountPrice: null, stock: 6 },
+            { id: 'v13', color: 'Espresso', colorHex: '#43362E', size: 'L', cost: 1050, price: 2450, discountPrice: 2150, stock: 5 }
+          ]
+        },
+        {
+          id: 'p5', sku: 'PN-CHN-05', name: 'Relaxed Chino Pants', category: 'Pants',
+          description: 'Garment-washed twill chinos with reinforced stitching and deep pockets.',
+          image: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=800&q=80', videoUrl: '', isSample: true,
+          variants: [
+            { id: 'v14', color: 'Olive', colorHex: '#555D47', size: 'M', cost: 900, price: 1890, discountPrice: null, stock: 14 },
+            { id: 'v15', color: 'Olive', colorHex: '#555D47', size: 'L', cost: 900, price: 1890, discountPrice: null, stock: 10 }
+          ]
+        }
+      ],
+      orders: [],
+      expenses: [{ id: 'e1', category: 'Packaging Cost', amount: 1500, date: '2026-12-15', note: 'Sample polybags & hangtags (demo)' }]
+    };
+
+    let cacheLoaded = false;
+    function loadData() {
+      const base = structuredClone(DEFAULT_DATA);
+      base.orders = [];
+      try {
+        const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+        if (c && c.settings && Array.isArray(c.products)) {
+          base.settings = { ...base.settings, ...c.settings };
+          base.products = c.products;
+          cacheLoaded = true;
+        }
+      } catch {}
+      delete base.settings.adminPass; // customers never hold the admin password
+      return base;
+    }
+
+    let db = loadData();
+    let ui = {
+      mode: 'STORE', adminTab: 'DASHBOARD', category: 'ALL', search: '',
+      cart: [], activeProductId: null, productMediaTab: 'PHOTO',
+      selectedColor: null, selectedSize: null, selectedQty: 1,
+      adminAuthed: false, adminPass: '', storeVersion: 0, loading: false, orderFilter: 'ALL', editingProductId: null, editingVariantId: null
+    };
+
+    // ---------- SHARED BACKEND (Google Sheet) ----------
+    async function api(action, payload = {}) {
+      const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, ...payload }) });
+      return res.json();
+    }
+    let saveQueue = Promise.resolve();
+    function enqueue(fn) { saveQueue = saveQueue.then(fn).catch(() => {}); return saveQueue; }
+
+    function applyAdminData(r) {
+      const st = r.store;
+      if (r.empty || !st) {
+        let legacy = null;
+        try { legacy = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch {}
+        const src = (legacy && Array.isArray(legacy.products)) ? legacy : DEFAULT_DATA;
+        db.settings = { ...DEFAULT_DATA.settings, ...(src.settings || {}) };
+        db.products = structuredClone(src.products);
+        db.expenses = structuredClone(src.expenses || []);
+      } else {
+        db.settings = { ...DEFAULT_DATA.settings, ...(st.settings || {}) };
+        db.products = st.products || [];
+        db.expenses = st.expenses || [];
+      }
+      db.orders = r.orders || [];
+      ui.storeVersion = r.version || 0;
+    }
+    async function adminReload() {
+      const r = await api('adminLoad', { pass: ui.adminPass });
+      if (r.ok) applyAdminData(r);
+      return r.ok;
+    }
+    // Admin edits (products, stock, settings, expenses) are saved to the shared sheet.
+    function saveDb() {
+      if (!(ui.mode === 'ADMIN' && ui.adminAuthed && hasApi())) return;
+      const pass = ui.adminPass;
+      enqueue(async () => {
+        try {
+          const r = await api('adminSave', { pass, version: ui.storeVersion, data: { settings: db.settings, products: db.products, expenses: db.expenses } });
+          if (r.ok) { ui.storeVersion = r.version; if (db.settings.adminPass) ui.adminPass = db.settings.adminPass; return; }
+          if (r.stale) { await adminReload(); render(); alert('A new order just came in, so the data was refreshed. Please repeat your last change.'); return; }
+          alert(r.error || 'Could not save to the server.');
+        } catch { alert('Could not reach the server. Your last change was NOT saved.'); }
+      });
+    }
+    async function refreshPublic() {
+      if (!hasApi()) { ui.loading = false; return; }
+      try {
+        const r = await (await fetch(API_URL + '?action=public')).json();
+        if (r && r.ok && !r.empty) {
+          db.settings = { ...DEFAULT_DATA.settings, ...r.settings }; delete db.settings.adminPass;
+          db.products = r.products;
+          localStorage.setItem(CACHE_KEY, JSON.stringify({ settings: db.settings, products: db.products }));
+        }
+      } catch (e) { console.warn('Could not load store data', e); }
+      ui.loading = false;
+      if (ui.mode === 'STORE') render();
+    }
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    const money = n => '৳' + Number(n || 0).toLocaleString('en-BD');
+    function fallbackImg(el) {
+      el.onerror = null;
+      el.src = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500"><rect width="400" height="500" fill="#E7E2D8"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#78716C" font-family="sans-serif" font-size="18">Product Image</text></svg>');
+    }
+    function getYouTubeId(url) {
+      const m = String(url || '').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+      return m ? m[1] : null;
+    }
+    function renderVideoHtml(url) {
+      const yt = getYouTubeId(url);
+      return yt
+        ? `<iframe src="https://www.youtube.com/embed/${yt}?rel=0" class="w-full h-full min-h-[340px]" frameborder="0" allow="autoplay; encrypted-media" allowfullscreen></iframe>`
+        : `<video src="${esc(url)}" controls autoplay muted loop playsinline class="w-full h-full object-cover bg-black"></video>`;
+    }
+    function compressAndFillImage(fileInput, targetId) {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const scale = img.width > 700 ? 700 / img.width : 1;
+          const c = document.createElement('canvas');
+          c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          const el = document.getElementById(targetId);
+          if (el) el.value = c.toDataURL('image/jpeg', 0.78);
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(file);
+    }
+
+    function goToStore() {
+      ui.mode = 'STORE';
+      closeModal();
+      if (window.location.hash === '#admin') history.replaceState(null, '', window.location.pathname);
+      render();
+    }
+    function checkAdminHash() {
+      if (window.location.hash === '#admin') {
+        closeModal();
+        ui.mode = ui.adminAuthed ? 'ADMIN' : 'ADMIN_LOGIN';
+        render();
+      }
+    }
+    window.addEventListener('hashchange', checkAdminHash);
+
+    function matchProductQuery(p, q) {
+      if (!q) return true;
+      const s = q.toLowerCase();
+      return p.name.toLowerCase().includes(s) || p.category.toLowerCase().includes(s) || p.sku.toLowerCase().includes(s) || p.variants.some(v => v.color.toLowerCase().includes(s));
+    }
+
+    function handleSearchInput(val) {
+      ui.search = val;
+      const grid = document.getElementById('productGridContainer');
+      if (grid) grid.innerHTML = renderProductCardsHtml(false);
+
+      const drop = document.getElementById('searchDropdown');
+      if (!drop) return;
+      const q = val.trim();
+      if (!q) { drop.classList.add('hidden'); drop.innerHTML = ''; return; }
+      const matches = db.products.filter(p => matchProductQuery(p, q));
+      drop.classList.remove('hidden');
+      if (!matches.length) {
+        drop.innerHTML = `<div class="p-4 text-xs text-stone-500 text-center">No products found for "${esc(q)}"</div>`;
+        return;
+      }
+      drop.innerHTML = `
+        <div class="divide-y divide-stone-100">
+          ${matches.slice(0, 6).map(p => {
+            const v0 = p.variants[0] || { price: 0, discountPrice: null };
+            return `<button type="button" onclick="hideSearchDropdown();openProduct('${p.id}')" class="w-full p-2.5 flex items-center gap-3 hover:bg-stone-50 text-left">
+              <img src="${esc(p.image)}" onerror="fallbackImg(this)" class="w-11 h-14 object-cover bg-stone-100 shrink-0" />
+              <div class="min-w-0 flex-1">
+                <p class="text-[10px] uppercase text-stone-400">${esc(p.category)}</p>
+                <p class="text-xs font-medium text-stone-900 truncate">${esc(p.name)}</p>
+                <p class="text-xs font-semibold">${money(v0.discountPrice || v0.price)}</p>
+              </div>
+            </button>`;
+          }).join('')}
+        </div>
+        <button type="button" onclick="scrollToSearchResults()" class="w-full py-2 bg-stone-100 hover:bg-stone-200 text-xs font-semibold text-center border-t">
+          View all ${matches.length} result(s) below ↓
+        </button>`;
+    }
+    function hideSearchDropdown() { const d = document.getElementById('searchDropdown'); if (d) d.classList.add('hidden'); }
+    function scrollToSearchResults() {
+      hideSearchDropdown();
+      document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+    }
+    document.addEventListener('click', e => {
+      const w = document.getElementById('searchWrapper');
+      if (w && !w.contains(e.target)) hideSearchDropdown();
+    });
+
+    function setCategory(cat, scroll) {
+      ui.category = cat; ui.search = '';
+      render();
+      if (scroll) setTimeout(() => document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }), 30);
+    }
+
+    function updateBagBadge() {
+      const btn = document.getElementById('bagBtn');
+      if (btn) btn.textContent = `Bag (${ui.cart.reduce((s, i) => s + i.qty, 0)})`;
+    }
+
+    function closeModal() {
+      ui.activeProductId = null;
+      const mr = document.getElementById('modalRoot');
+      if (mr) mr.innerHTML = '';
+    }
+
+    // ---------- PRODUCT MODAL (Zero blink on size/color/qty clicks) ----------
+    function openProduct(id) {
+      const p = db.products.find(x => x.id === id);
+      if (!p || !p.variants.length) return;
+      ui.activeProductId = id;
+      ui.productMediaTab = 'PHOTO';
+      ui.selectedColor = p.variants[0].color;
+      ui.selectedSize = p.variants[0].size;
+      ui.selectedQty = 1;
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onclick="if(event.target===this)closeModal()">
+          <div id="productModalBox" class="bg-white max-w-3xl w-full rounded-sm overflow-hidden max-h-[90vh] overflow-y-auto anim-modal-pop"></div>
+        </div>`;
+      refreshProductModalInner();
+    }
+
+    function refreshProductModalInner() {
+      const box = document.getElementById('productModalBox');
+      const p = db.products.find(x => x.id === ui.activeProductId);
+      if (!box || !p) return;
+      const colors = [...new Map(p.variants.map(v => [v.color, v.colorHex])).entries()];
+      const sizesForColor = p.variants.filter(v => v.color === ui.selectedColor);
+      const activeVar = p.variants.find(v => v.color === ui.selectedColor && v.size === ui.selectedSize);
+      const effectivePrice = activeVar ? (activeVar.discountPrice || activeVar.price) : 0;
+      const hasVideo = Boolean(p.videoUrl && p.videoUrl.trim());
+
+      box.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2">
+          <div class="bg-stone-100 flex flex-col">
+            <div class="aspect-[3/4] w-full flex-1 bg-stone-100 overflow-hidden">
+              ${ui.productMediaTab === 'VIDEO' && hasVideo ? renderVideoHtml(p.videoUrl) : `<img src="${esc(p.image)}" onerror="fallbackImg(this)" class="w-full h-full object-cover" />`}
+            </div>
+            ${hasVideo ? `
+              <div class="grid grid-cols-2 border-t bg-white text-xs font-medium">
+                <button type="button" onclick="ui.productMediaTab='PHOTO';refreshProductModalInner()" class="py-2.5 ${ui.productMediaTab==='PHOTO'?'bg-[#1A1A1A] text-white':'hover:bg-stone-100'}">Photo</button>
+                <button type="button" onclick="ui.productMediaTab='VIDEO';refreshProductModalInner()" class="py-2.5 ${ui.productMediaTab==='VIDEO'?'bg-[#1A1A1A] text-white':'hover:bg-stone-100'}">▶ Watch Video</button>
+              </div>` : ''}
+          </div>
+          <div class="p-6 flex flex-col justify-between space-y-5">
+            <div>
+              <div class="flex justify-between items-start">
+                <span class="text-xs uppercase tracking-wider text-stone-500">${esc(p.category)} • ${esc(p.sku)}</span>
+                <button type="button" onclick="closeModal()" class="text-stone-400 hover:text-black text-xl leading-none">&times;</button>
+              </div>
+              <h2 class="font-serif-brand text-3xl mt-1">${esc(p.name)}</h2>
+              <div class="flex items-center gap-2 mt-2">
+                <span class="text-xl font-semibold">${money(effectivePrice)}</span>
+                ${activeVar?.discountPrice ? `<span class="text-sm line-through text-stone-400">${money(activeVar.price)}</span>` : ''}
+              </div>
+              <p class="text-sm text-stone-600 mt-3">${esc(p.description)}</p>
+              <div class="mt-5">
+                <p class="text-xs font-semibold uppercase tracking-wider mb-2">Color: ${esc(ui.selectedColor)}</p>
+                <div class="flex flex-wrap gap-2">
+                  ${colors.map(([name, hex]) => `
+                    <button type="button" onclick="selectColor('${esc(name)}')" class="px-3 py-1.5 text-xs border flex items-center gap-1.5 ${ui.selectedColor===name?'border-black font-semibold bg-stone-100':'border-stone-300'}">
+                      <span style="background:${esc(hex)}" class="w-3 h-3 rounded-full border border-stone-300"></span>${esc(name)}
+                    </button>`).join('')}
+                </div>
+              </div>
+              <div class="mt-4">
+                <p class="text-xs font-semibold uppercase tracking-wider mb-2">Size:</p>
+                <div class="flex flex-wrap gap-2">
+                  ${sizesForColor.map(v => `
+                    <button type="button" onclick="selectSize('${v.size}')" ${v.stock===0?'disabled':''}
+                      class="px-3.5 py-1.5 text-xs border ${ui.selectedSize===v.size?'bg-[#1A1A1A] text-white border-[#1A1A1A]':'border-stone-300'} ${v.stock===0?'opacity-40 line-through cursor-not-allowed':''}">
+                      ${v.size} (${v.stock})
+                    </button>`).join('')}
+                </div>
+                <p class="text-xs mt-2 ${activeVar && activeVar.stock > 0 ? 'text-emerald-700' : 'text-rose-600'}">
+                  ${activeVar && activeVar.stock > 0 ? `${activeVar.stock} pieces in stock` : 'Out of stock'}
+                </p>
+              </div>
+              <div class="mt-4 flex items-center gap-3">
+                <span class="text-xs font-semibold uppercase">Qty:</span>
+                <div class="flex items-center border border-stone-300">
+                  <button type="button" onclick="changeModalQty(-1, ${activeVar?.stock || 1})" class="px-3 py-1">-</button>
+                  <span class="px-3 text-sm">${ui.selectedQty}</span>
+                  <button type="button" onclick="changeModalQty(1, ${activeVar?.stock || 1})" class="px-3 py-1">+</button>
+                </div>
+              </div>
+            </div>
+            <button type="button" onclick="handleOrderNowClick()" ${!activeVar || activeVar.stock===0 ? 'disabled' : ''}
+              class="w-full bg-[#1A1A1A] text-white py-3.5 text-xs font-semibold uppercase tracking-widest hover:bg-black disabled:opacity-40">
+              Order Now
+            </button>
+          </div>
+        </div>`;
+    }
+
+    function selectColor(color) {
+      const p = db.products.find(x => x.id === ui.activeProductId);
+      if (!p) return;
+      ui.selectedColor = color;
+      const m = p.variants.find(v => v.color === color && v.size === ui.selectedSize) || p.variants.find(v => v.color === color);
+      if (m) ui.selectedSize = m.size;
+      ui.selectedQty = 1;
+      refreshProductModalInner(); // No blink!
+    }
+    function selectSize(size) { ui.selectedSize = size; ui.selectedQty = 1; refreshProductModalInner(); }
+    function changeModalQty(delta, maxStock) {
+      ui.selectedQty = Math.max(1, Math.min(maxStock, ui.selectedQty + delta));
+      refreshProductModalInner();
+    }
+
+    function handleOrderNowClick() {
+      const p = db.products.find(x => x.id === ui.activeProductId);
+      if (!p) return;
+      const v = p.variants.find(x => x.color === ui.selectedColor && x.size === ui.selectedSize);
+      if (!v || v.stock < ui.selectedQty) return alert('Sorry, selected variant is out of stock!');
+      const existing = ui.cart.find(c => c.variantId === v.id);
+      if (existing) {
+        if (existing.qty + ui.selectedQty > v.stock) return alert('Exceeds available stock!');
+        existing.qty += ui.selectedQty;
+      } else {
+        ui.cart.push({ productId: p.id, variantId: v.id, name: p.name, image: p.image, color: v.color, size: v.size, price: v.discountPrice || v.price, cost: v.cost, qty: ui.selectedQty });
+      }
+      ui.activeProductId = null;
+      updateBagBadge();
+      openCartDrawer(); // Smooth slide animation ONLY when Order Now is clicked!
+    }
+
+    // ---------- BAG DRAWER & CHECKOUT ----------
+    function openCartDrawer() {
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/50 flex justify-end" onclick="if(event.target===this)closeModal()">
+          <div id="cartDrawerBox" class="bg-white w-full max-w-md h-full flex flex-col justify-between p-6 overflow-y-auto anim-slide-left"></div>
+        </div>`;
+      refreshCartDrawerInner();
+    }
+    function refreshCartDrawerInner() {
+      const box = document.getElementById('cartDrawerBox');
+      if (!box) return;
+      const subtotal = ui.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      box.innerHTML = `
+        <div>
+          <div class="flex justify-between items-center pb-4 border-b">
+            <h2 class="font-serif-brand text-2xl">Order Bag</h2>
+            <button type="button" onclick="closeModal()" class="text-2xl">&times;</button>
+          </div>
+          <div class="divide-y mt-4">
+            ${ui.cart.length ? ui.cart.map((item, idx) => `
+              <div class="py-4 flex gap-3">
+                <img src="${esc(item.image)}" onerror="fallbackImg(this)" class="w-16 h-20 object-cover bg-stone-100" />
+                <div class="flex-1 text-sm">
+                  <p class="font-medium">${esc(item.name)}</p>
+                  <p class="text-xs text-stone-500">${esc(item.color)} / Size ${esc(item.size)}</p>
+                  <p class="font-semibold mt-1">${money(item.price * item.qty)}</p>
+                  <div class="flex items-center gap-2 mt-2">
+                    <button type="button" onclick="updateCartQty(${idx},-1)" class="px-2 border text-xs">-</button>
+                    <span class="text-xs">${item.qty}</span>
+                    <button type="button" onclick="updateCartQty(${idx},1)" class="px-2 border text-xs">+</button>
+                  </div>
+                </div>
+              </div>`).join('') : `<p class="py-12 text-center text-sm text-stone-500">Your order bag is empty.</p>`}
+          </div>
+        </div>
+        ${ui.cart.length ? `
+          <div class="pt-4 border-t space-y-3">
+            <div class="flex justify-between text-sm font-semibold"><span>Subtotal</span><span>${money(subtotal)}</span></div>
+            <button type="button" onclick="openCheckoutModal()" class="w-full bg-[#1A1A1A] text-white py-3 text-xs uppercase tracking-widest hover:bg-black">
+              Proceed to Checkout (No Account Needed)
+            </button>
+            <button type="button" onclick="closeModal()" class="w-full border border-stone-300 py-2.5 text-xs uppercase tracking-wider">Add More Items</button>
+          </div>` : ''}`;
+    }
+    function updateCartQty(idx, delta) {
+      const item = ui.cart[idx];
+      if (!item) return;
+      const p = db.products.find(x => x.id === item.productId);
+      const v = p?.variants.find(x => x.id === item.variantId);
+      const next = item.qty + delta;
+      if (next <= 0) ui.cart.splice(idx, 1);
+      else if (v && next <= v.stock) item.qty = next;
+      else return alert('Not enough stock available.');
+      updateBagBadge();
+      refreshCartDrawerInner(); // Zero blink!
+    }
+
+    function openCheckoutModal() {
+      const s = db.settings;
+      const subtotal = ui.cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div class="bg-white max-w-2xl w-full max-h-[92vh] overflow-y-auto p-6 rounded-sm">
+            <div class="flex justify-between items-center pb-3 border-b mb-4">
+              <h2 class="font-serif-brand text-2xl">Checkout — Bangladesh Delivery</h2>
+              <button type="button" onclick="closeModal()" class="text-2xl">&times;</button>
+            </div>
+            <form onsubmit="placeOrder(event)" class="space-y-4 text-sm">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label class="text-xs font-semibold">Full Name *</label><input required name="name" class="w-full border p-2 mt-1" /></div>
+                <div><label class="text-xs font-semibold">Mobile Number *</label><input required name="phone" placeholder="017XXXXXXXX" class="w-full border p-2 mt-1" /></div>
+                <div><label class="text-xs font-semibold">WhatsApp Number</label><input name="whatsapp" placeholder="Optional" class="w-full border p-2 mt-1" /></div>
+                <div><label class="text-xs font-semibold">Delivery Zone *</label>
+                  <select name="zone" class="w-full border p-2 mt-1">
+                    <option value="INSIDE_DHAKA">Inside Dhaka (${money(s.insideDhakaCharge)})</option>
+                    <option value="OUTSIDE_DHAKA">Outside Dhaka (${money(s.outsideDhakaCharge)})</option>
+                  </select>
+                </div>
+                <div><label class="text-xs font-semibold">Division *</label><input required name="division" value="Dhaka" class="w-full border p-2 mt-1" /></div>
+                <div><label class="text-xs font-semibold">District *</label><input required name="district" value="Dhaka" class="w-full border p-2 mt-1" /></div>
+                <div><label class="text-xs font-semibold">Upazila / Area *</label><input required name="upazila" placeholder="e.g. Banani" class="w-full border p-2 mt-1" /></div>
+                <div><label class="text-xs font-semibold">Full Address *</label><input required name="address" placeholder="House, Road, Flat" class="w-full border p-2 mt-1" /></div>
+              </div>
+              <div class="bg-stone-50 border p-3 space-y-2">
+                <label class="text-xs font-semibold uppercase">Payment Method *</label>
+                <select name="paymentMethod" onchange="document.getElementById('payInfoBox').innerText=this.options[this.selectedIndex].dataset.info" class="w-full border p-2 bg-white">
+                  <option value="COD" data-info="Pay cash when you receive your parcel.">Cash on Delivery (COD)</option>
+                  <option value="BKASH" data-info="Send Money / Payment to bKash: ${esc(s.bkashNumber)} and enter Transaction ID below.">bKash (${esc(s.bkashNumber)})</option>
+                  <option value="NAGAD" data-info="Send Money / Payment to Nagad: ${esc(s.nagadNumber)} and enter Transaction ID below.">Nagad (${esc(s.nagadNumber)})</option>
+                  <option value="BANK_TRANSFER" data-info="Bank: ${esc(s.bankInfo)}">Bank Transfer</option>
+                </select>
+                <p id="payInfoBox" class="text-xs text-stone-600">Pay cash when you receive your parcel.</p>
+                <input name="txId" placeholder="Transaction ID / Reference (required for bKash/Nagad/Bank)" class="w-full border p-2 bg-white text-xs" />
+              </div>
+              <div><label class="text-xs font-semibold">Order Notes</label><input name="note" placeholder="Optional delivery instruction" class="w-full border p-2 mt-1" /></div>
+              <div class="border-t pt-3 text-xs space-y-1">
+                <p class="flex justify-between"><span>Items Subtotal:</span><strong>${money(subtotal)}</strong></p>
+                <p class="text-stone-500">Free delivery applies automatically on orders over ${money(s.freeDeliveryOver)}.</p>
+              </div>
+              <button type="submit" class="w-full bg-[#1A1A1A] text-white py-3 text-xs font-semibold uppercase tracking-widest hover:bg-black">
+                Confirm Order
+              </button>
+            </form>
+          </div>
+        </div>`;
+    }
+
+    async function placeOrder(e) {
+      e.preventDefault();
+      if (!ui.cart.length) return alert('Your bag is empty.');
+      if (!hasApi()) return alert('Ordering is not available right now. Please contact us on WhatsApp.');
+      const form = e.target;
+      const f = new FormData(form);
+      const btn = form.querySelector('button[type=submit]');
+      if (btn) { btn.disabled = true; btn.dataset.label = btn.textContent; btn.textContent = 'Placing order...'; }
+      const restoreBtn = () => { if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label || 'Place Order'; } };
+
+      let r;
+      try {
+        r = await api('placeOrder', { order: {
+          customerName: f.get('name'), phone: f.get('phone'), whatsapp: f.get('whatsapp'),
+          address: `${f.get('address')}, ${f.get('upazila')}, ${f.get('district')}, ${f.get('division')}`,
+          zone: f.get('zone'), paymentMethod: f.get('paymentMethod'), txId: f.get('txId') || '', note: f.get('note') || '',
+          items: ui.cart.map(i => ({ productId: i.productId, variantId: i.variantId, name: i.name, qty: i.qty }))
+        } });
+      } catch { restoreBtn(); return alert('Could not reach the server. Please check your internet and try again.'); }
+
+      if (r.products) {
+        db.products = r.products;
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify({ settings: db.settings, products: db.products })); } catch {}
+      }
+      if (!r.ok) { restoreBtn(); return alert(r.error || 'Order failed. Please try again.'); }
+
+      const order = r.order;
+      ui.cart = [];
+      updateBagBadge();
+      const grid = document.getElementById('productGridContainer');
+      if (grid) grid.innerHTML = renderProductCardsHtml(false);
+
+      document.getElementById('modalRoot').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+          <div class="bg-white max-w-md w-full p-6 rounded-sm text-center space-y-4 anim-success-pop">
+            <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-bold">✓</div>
+            <h2 class="font-serif-brand text-3xl">Order Confirmed!</h2>
+            <p class="text-sm text-stone-600">Order ID: <strong>${esc(order.id)}</strong><br/>Total Payable: <strong>${money(order.total)}</strong></p>
+            <p class="text-xs bg-amber-50 border border-amber-200 p-3 text-amber-900">
+              Click below to send this order directly to our WhatsApp for instant confirmation!
+            </p>
+            <a href="${buildOrderWhatsAppUrl(order)}" target="_blank" rel="noopener noreferrer"
+              class="block w-full bg-[#25D366] text-white py-3 text-sm font-semibold rounded-sm hover:bg-[#1ebe5d]">
+              Send Order on WhatsApp
+            </a>
+            <button type="button" onclick="closeModal()" class="text-xs underline text-stone-500">Continue Shopping</button>
+          </div>
+        </div>`;
+    }
+
+    function buildOrderWhatsAppUrl(order) {
+      const itemsText = order.items.map(i => `• ${i.name} (${i.color}/${i.size}) x${i.qty} = ${money(i.price * i.qty)}`).join('\n');
+      const msg = `*NEW ORDER - ${db.settings.storeName}*\nOrder ID: ${order.id}\nName: ${order.customerName}\nPhone: ${order.phone}\nAddress: ${order.address}\nPayment: ${order.paymentMethod}${order.txId ? ` (TxID: ${order.txId})` : ''}\n\n*Items:*\n${itemsText}\n\nSubtotal: ${money(order.subtotal)}\nDelivery: ${money(order.delivery)}\n*Total: ${money(order.total)}*`;
+      return `https://wa.me/${(db.settings.whatsappNumber || '').replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
+    }
+
+    // ---------- ADMIN LOGIC ----------
+    function calcFinancials() {
+      const active = db.orders.filter(o => o.status !== 'CANCELLED' && o.status !== 'RETURNED');
+      let totalSales = 0, cogs = 0;
+      active.forEach(o => {
+        totalSales += Number(o.subtotal || 0);
+        (o.items || []).forEach(it => { cogs += Number(it.cost || 0) * Number(it.qty || 0); });
+      });
+      const grossProfit = totalSales - cogs;
+      const totalExpenses = db.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const netProfit = grossProfit - totalExpenses;
+      let inventoryValue = 0, lowStockCount = 0;
+      db.products.forEach(p => p.variants.forEach(v => {
+        inventoryValue += Number(v.cost) * Number(v.stock);
+        if (v.stock < 5) lowStockCount++;
+      }));
+      return { totalSales, cogs, grossProfit, totalExpenses, netProfit, inventoryValue, lowStockCount };
+    }
+    async function loginAdmin(e) {
+      e.preventDefault();
+      const pass = (document.getElementById('adminPassInput')?.value || '').trim();
+      if (!hasApi()) return alert('Server connection is not available.');
+      const btn = e.target.querySelector('button[type=submit]');
+      if (btn) { btn.disabled = true; btn.textContent = 'Signing in...'; }
+      try {
+        const r = await api('adminLoad', { pass });
+        if (r.ok) {
+          applyAdminData(r);
+          ui.adminPass = pass; ui.adminAuthed = true; ui.mode = 'ADMIN';
+          if (r.empty) { db.settings.adminPass = pass; saveDb(); } // first login: create the shared store
+          render();
+          return;
+        }
+        alert(r.error || 'Wrong password!');
+      } catch { alert('Could not reach the server. Check your internet (and that the site is deployed on Netlify).'); }
+      if (btn) { btn.disabled = false; btn.textContent = 'Sign In'; }
+    }
+    function logoutAdmin() {
+      ui.adminAuthed = false; ui.adminPass = ''; db.orders = [];
+      db.settings = { ...db.settings }; delete db.settings.adminPass;
+      goToStore();
+      refreshPublic();
+    }
+    async function refreshAdmin() {
+      try { await adminReload(); render(); } catch { alert('Could not reach the server.'); }
+    }
+    function updateOrderStatus(orderId, nextStatus) {
+      return enqueue(async () => {
+        try {
+          const r = await api('updateOrderStatus', { pass: ui.adminPass, orderId, status: nextStatus });
+          if (!r.ok) { alert(r.error || 'Could not update order.'); await adminReload(); render(); return; }
+          const i = db.orders.findIndex(o => o.id === orderId);
+          if (i >= 0) db.orders[i] = r.order;
+          db.products = r.products; ui.storeVersion = r.version;
+          render();
+        } catch { alert('Could not reach the server. Status was NOT changed.'); render(); }
+      });
+    }
+    // auto-refresh new orders while the admin is looking at Dashboard / Orders
+    setInterval(async () => {
+      if (!(ui.mode === 'ADMIN' && ui.adminAuthed && ['DASHBOARD', 'ORDERS'].includes(ui.adminTab))) return;
+      if (document.activeElement && document.activeElement.tagName === 'SELECT') return;
+      const before = db.orders.length;
+      try { if (await adminReload() && db.orders.length !== before) render(); } catch {}
+    }, 30000);
+    function fmtDate(iso) {
+      try { return new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return ''; }
+    }
+
+    function saveProduct(e) {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      db.products.unshift({
+        id: 'p_' + Date.now(), sku: f.get('sku').trim(), name: f.get('name').trim(), category: f.get('category'),
+        description: f.get('description').trim(), image: f.get('imageUrl').trim(), videoUrl: (f.get('videoUrl') || '').trim(),
+        isSample: false,
+        variants: [{
+          id: 'v_' + Date.now(), color: f.get('vColor').trim() || 'Black', colorHex: f.get('vHex') || '#1A1A1A',
+          size: f.get('vSize') || 'M', cost: Number(f.get('vCost') || 0), price: Number(f.get('vPrice') || 0),
+          discountPrice: f.get('vDiscount') ? Number(f.get('vDiscount')) : null, stock: Number(f.get('vStock') || 0)
+        }]
+      });
+      saveDb(); e.target.reset(); render();
+    }
+    function saveEditProduct(productId, e) {
+      e.preventDefault();
+      const p = db.products.find(x => x.id === productId);
+      if (!p) return;
+      const f = new FormData(e.target);
+      p.name = f.get('name').trim() || p.name; p.sku = f.get('sku').trim() || p.sku;
+      p.category = f.get('category') || p.category; p.image = f.get('imageUrl').trim() || p.image;
+      p.videoUrl = (f.get('videoUrl') || '').trim(); p.description = f.get('description').trim();
+      ui.editingProductId = null; saveDb(); render();
+    }
+    function saveEditVariant(productId, variantId) {
+      const v = db.products.find(x => x.id === productId)?.variants.find(x => x.id === variantId);
+      if (!v) return;
+      v.color = document.getElementById('ev_color_' + variantId).value.trim() || v.color;
+      v.size = document.getElementById('ev_size_' + variantId).value;
+      v.cost = Math.max(0, Number(document.getElementById('ev_cost_' + variantId).value || 0));
+      v.price = Math.max(0, Number(document.getElementById('ev_price_' + variantId).value || 0));
+      const dv = document.getElementById('ev_disc_' + variantId).value.trim();
+      v.discountPrice = dv ? Number(dv) : null;
+      v.stock = Math.max(0, Number(document.getElementById('ev_stock_' + variantId).value || 0));
+      ui.editingVariantId = null; saveDb(); render();
+    }
+    function deleteVariant(productId, variantId) {
+      const p = db.products.find(x => x.id === productId);
+      if (!p || p.variants.length <= 1) return alert('At least 1 size/color variant is required.');
+      p.variants = p.variants.filter(v => v.id !== variantId); saveDb(); render();
+    }
+    function addVariantToProduct(productId, e) {
+      e.preventDefault();
+      const p = db.products.find(x => x.id === productId);
+      if (!p) return;
+      const f = new FormData(e.target);
+      p.variants.push({
+        id: 'v_' + Date.now(), color: f.get('color').trim(), colorHex: f.get('colorHex') || '#1A1A1A',
+        size: f.get('size'), cost: Number(f.get('cost')), price: Number(f.get('price')),
+        discountPrice: f.get('discountPrice') ? Number(f.get('discountPrice')) : null, stock: Number(f.get('stock'))
+      });
+      saveDb(); render();
+    }
+    function adjustVariantStock(productId, variantId, delta) {
+      const v = db.products.find(x => x.id === productId)?.variants.find(x => x.id === variantId);
+      if (!v) return;
+      v.stock = Math.max(0, v.stock + delta); saveDb(); render();
+    }
+    function deleteProduct(id) { if (confirm('Delete this product?')) { db.products = db.products.filter(p => p.id !== id); saveDb(); render(); } }
+    function clearSampleProducts() { if (confirm('Remove all sample demo products?')) { db.products = db.products.filter(p => !p.isSample); saveDb(); render(); } }
+    function addExpense(e) {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      db.expenses.unshift({ id: 'exp_' + Date.now(), category: f.get('category'), amount: Number(f.get('amount')), date: f.get('date') || new Date().toISOString().slice(0,10), note: f.get('note').trim() });
+      saveDb(); e.target.reset(); render();
+    }
+    function saveSettings(e) {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      db.settings = {
+        ...db.settings, storeName: f.get('storeName').trim(), announcement: f.get('announcement').trim(),
+        heroTitle: f.get('heroTitle').trim(), heroSubtitle: f.get('heroSubtitle').trim(),
+        heroImage: f.get('heroImage').trim() || db.settings.heroImage, whatsappNumber: f.get('whatsappNumber').trim(),
+        contactPhone: f.get('contactPhone').trim(), address: f.get('address').trim(),
+        insideDhakaCharge: Number(f.get('insideDhakaCharge')), outsideDhakaCharge: Number(f.get('outsideDhakaCharge')),
+        freeDeliveryOver: Number(f.get('freeDeliveryOver') || 0), bkashNumber: f.get('bkashNumber').trim(),
+        nagadNumber: f.get('nagadNumber').trim(), bankInfo: f.get('bankInfo').trim(),
+        adminPass: f.get('adminPass').trim() || db.settings.adminPass
+      };
+      saveDb(); alert('Store settings saved!'); render();
+    }
+    function exportBackup() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }));
+      a.download = `store-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+    }
+    function importBackup(input) {
+      const file = input.files?.[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = () => { try { const p = JSON.parse(r.result); if (p.settings && p.products) { db = { ...p, orders: db.orders }; saveDb(); alert('Backup restored!'); render(); } } catch { alert('Invalid backup file.'); } };
+      r.readAsText(file);
+    }
+
+    // ---------- RENDER STORE & ADMIN ----------
+    function renderProductCardsHtml(animate = true) {
+      const q = ui.search.trim();
+      const filtered = db.products.filter(p => (q ? true : (ui.category === 'ALL' || p.category === ui.category)) && matchProductQuery(p, q));
+      if (!filtered.length) return `<div class="col-span-full py-16 text-center text-stone-500">No products found for "${esc(q)}".</div>`;
+      return filtered.map((p, idx) => {
+        const v0 = p.variants[0] || { price: 0, discountPrice: null, stock: 0 };
+        const totalStock = p.variants.reduce((s, v) => s + v.stock, 0);
+        const colors = [...new Map(p.variants.map(v => [v.color, v.colorHex])).entries()];
+        return `
+          <div onclick="openProduct('${p.id}')" style="${animate ? `animation-delay:${Math.min(idx*50,300)}ms` : ''}"
+            class="group cursor-pointer ${animate ? 'anim-fade-up' : ''} transition-transform duration-300 hover:-translate-y-1">
+            <div class="relative aspect-[3/4] bg-stone-200 overflow-hidden mb-3 shadow-sm">
+              <img src="${esc(p.image)}" onerror="fallbackImg(this)" alt="${esc(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+              ${v0.discountPrice ? `<span class="absolute top-2 left-2 bg-[#1A1A1A] text-white text-[10px] px-2 py-0.5 uppercase tracking-wider">Sale</span>` : ''}
+              ${p.videoUrl ? `<span class="absolute top-2 right-2 bg-black/75 text-white text-[10px] px-2 py-0.5 rounded-sm">▶ Video</span>` : ''}
+              ${totalStock === 0 ? `<span class="absolute inset-0 bg-black/50 text-white flex items-center justify-center text-xs uppercase">Out of Stock</span>` : ''}
+            </div>
+            <p class="text-[11px] uppercase tracking-wider text-stone-500">${esc(p.category)}</p>
+            <h3 class="text-sm font-medium mt-0.5">${esc(p.name)}</h3>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="text-sm font-semibold">${money(v0.discountPrice || v0.price)}</span>
+              ${v0.discountPrice ? `<span class="text-xs line-through text-stone-400">${money(v0.price)}</span>` : ''}
+            </div>
+            <div class="flex gap-1.5 mt-2">
+              ${colors.map(([n, hex]) => `<span title="${esc(n)}" style="background:${esc(hex)}" class="w-3.5 h-3.5 rounded-full border border-stone-300"></span>`).join('')}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderStorefront() {
+      const s = db.settings;
+      const cats = ['ALL', 'Shirts', 'T-Shirts', 'Pants', 'Jeans', 'Trousers'];
+      const cartCount = ui.cart.reduce((sum, i) => sum + i.qty, 0);
+      const waUrl = `https://wa.me/${(s.whatsappNumber || '').replace(/\D/g, '')}?text=${encodeURIComponent(`Assalamu Alaikum ${s.storeName}, I want to inquire about your products.`)}`;
+      return `
+        <div class="bg-[#1A1A1A] text-white text-xs text-center py-2 px-4 tracking-wide">${esc(s.announcement)}</div>
+        <header class="sticky top-0 z-30 bg-[#F8F6F2]/95 backdrop-blur border-b border-stone-200">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <button onclick="setCategory('ALL',false)" class="font-serif-brand text-2xl sm:text-3xl tracking-[0.18em] font-semibold uppercase">${esc(s.storeName)}</button>
+            <nav class="hidden md:flex items-center gap-6 text-xs uppercase tracking-widest">
+              ${cats.map(c => `<button onclick="setCategory('${c}',true)" class="${ui.category===c&&!ui.search?'font-bold underline underline-offset-4':'text-stone-600 hover:text-black'}">${c==='ALL'?'Shop All':esc(c)}</button>`).join('')}
+            </nav>
+            <div class="flex items-center gap-2 sm:gap-3">
+              <div id="searchWrapper" class="relative hidden sm:block">
+                <input type="text" value="${esc(ui.search)}" oninput="handleSearchInput(this.value)" onkeydown="if(event.key==='Enter')scrollToSearchResults()"
+                  placeholder="Search shirt, jeans, color..." class="w-44 md:w-56 px-3 py-1.5 text-xs bg-white border border-stone-300 rounded-sm focus:outline-none focus:border-stone-800" />
+                <div id="searchDropdown" class="hidden absolute right-0 mt-1.5 w-80 bg-white border border-stone-200 shadow-xl rounded-sm z-50 max-h-96 overflow-y-auto"></div>
+              </div>
+              <button id="bagBtn" onclick="openCartDrawer()" class="bg-[#1A1A1A] text-white px-4 py-2 text-xs uppercase tracking-wider rounded-sm hover:bg-black">
+                Bag (${cartCount})
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <section class="relative h-[440px] sm:h-[520px] bg-stone-900 text-white overflow-hidden">
+          <img src="${esc(s.heroImage)}" onerror="fallbackImg(this)" class="absolute inset-0 w-full h-full object-cover opacity-75" />
+          <div class="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-transparent"></div>
+          <div class="relative z-10 max-w-7xl mx-auto h-full px-6 flex flex-col justify-center">
+            <span class="text-xs uppercase tracking-[0.25em] text-stone-200 mb-3 anim-fade-up">Bangladesh Collection</span>
+            <h1 class="font-serif-brand text-4xl sm:text-6xl max-w-xl leading-tight mb-4 anim-fade-up">${esc(s.heroTitle)}</h1>
+            <p class="text-sm text-stone-200 max-w-md mb-8 anim-fade-up">${esc(s.heroSubtitle)}</p>
+            <div><a href="#catalog" class="inline-block bg-white text-[#1A1A1A] px-7 py-3 text-xs font-semibold uppercase tracking-widest hover:bg-stone-200">Explore Collection</a></div>
+          </div>
+        </section>
+
+        <div class="md:hidden px-4 pt-6 space-y-3">
+          <input type="text" value="${esc(ui.search)}" oninput="handleSearchInput(this.value)" placeholder="Search shirts, pants, jeans..." class="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-sm" />
+          <div class="flex gap-2 overflow-x-auto pb-1">
+            ${cats.map(c => `<button onclick="setCategory('${c}',false)" class="px-3 py-1.5 text-xs whitespace-nowrap border ${ui.category===c?'bg-[#1A1A1A] text-white border-[#1A1A1A]':'bg-white border-stone-300'}">${c==='ALL'?'All':esc(c)}</button>`).join('')}
+          </div>
+        </div>
+
+        <main id="catalog" class="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 lg:grid-cols-5 gap-8">
+          <aside class="hidden lg:block space-y-3">
+            <h2 class="font-serif-brand text-2xl mb-4">Shop by Category</h2>
+            ${cats.map(c => `<button onclick="setCategory('${c}',false)" class="block text-left text-sm ${ui.category===c&&!ui.search?'font-semibold underline underline-offset-4':'text-stone-500 hover:text-black'}">${c==='ALL'?'View All Products':esc(c)}</button>`).join('')}
+            <div class="pt-6 border-t border-stone-200 text-xs text-stone-500 space-y-1.5">
+              <p class="font-semibold text-stone-800">Delivery Rates</p>
+              <p>Inside Dhaka: ${money(s.insideDhakaCharge)}</p>
+              <p>Outside Dhaka: ${money(s.outsideDhakaCharge)}</p>
+              ${s.freeDeliveryOver ? `<p class="text-emerald-700">Free over ${money(s.freeDeliveryOver)}</p>` : ''}
+            </div>
+          </aside>
+          <div id="productGridContainer" class="lg:col-span-4 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5">${renderProductCardsHtml(true)}</div>
+        </main>
+
+        <footer class="bg-[#1A1A1A] text-stone-300 py-12 px-6 mt-12">
+          <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 text-xs">
+            <div><p class="font-serif-brand text-2xl text-white tracking-widest uppercase mb-2">${esc(s.storeName)}</p><p>${esc(s.address)}</p><p class="mt-1">Phone: ${esc(s.contactPhone)}</p></div>
+            <div><p class="text-white font-semibold uppercase tracking-wider mb-2">Delivery Nationwide</p><p>Inside Dhaka: ${money(s.insideDhakaCharge)}</p><p class="mt-1">Outside Dhaka: ${money(s.outsideDhakaCharge)}</p></div>
+            <div><p class="text-white font-semibold uppercase tracking-wider mb-2">Payment Methods</p><p>bKash • Nagad • Bank Transfer • Cash on Delivery</p></div>
+          </div>
+        </footer>
+
+        <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+          class="fixed bottom-20 right-5 z-40 bg-[#25D366] text-white px-4 py-3 rounded-full shadow-xl flex items-center gap-2 hover:bg-[#1ebe5d] hover:scale-105 transition-transform text-sm font-medium">
+          <span>WhatsApp Chat</span>
+        </a>`;
+    }
+
+    function renderAdminLogin() {
+      return `
+        <div class="min-h-screen bg-[#121521] flex items-center justify-center p-4">
+          <form onsubmit="loginAdmin(event)" class="bg-white w-full max-w-sm p-8 rounded-xl shadow-xl space-y-4">
+            <h1 class="text-xl font-bold text-slate-900">Admin Panel Login</h1>
+            <input id="adminPassInput" type="password" name="password" required placeholder="Enter admin password" class="w-full border rounded-lg px-3 py-2 text-sm" />
+            <label class="flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+              <input type="checkbox" onchange="document.getElementById('adminPassInput').type = this.checked ? 'text' : 'password'" /> Show Password
+            </label>
+            <button type="submit" class="w-full bg-[#121521] text-white py-2.5 rounded-lg text-sm font-medium">Sign In</button>
+            <div class="flex justify-between text-xs pt-1">
+              <button type="button" onclick="goToStore()" class="text-slate-500 underline">Back to Store</button>
+            </div>
+          </form>
+        </div>`;
+    }
+
+    function renderAdmin() {
+      const fin = calcFinancials();
+      const tabs = [['DASHBOARD','Dashboard'],['ORDERS',`Orders (${db.orders.length})`],['PRODUCTS',`Products (${db.products.length})`],['EXPENSES','Expenses'],['SETTINGS','Store Settings']];
+      let content = '';
+      if (ui.adminTab === 'DASHBOARD') {
+        const cards = [
+          ['Total Sales', money(fin.totalSales), 'bg-emerald-50 text-emerald-900'], ['Cost of Goods (COGS)', money(fin.cogs), 'bg-slate-100 text-slate-900'],
+          ['Gross Profit', money(fin.grossProfit), 'bg-sky-50 text-sky-900'], ['Operating Expenses', money(fin.totalExpenses), 'bg-amber-50 text-amber-900'],
+          ['Net Profit', money(fin.netProfit), 'bg-indigo-50 text-indigo-900'], ['Inventory Value', money(fin.inventoryValue), 'bg-teal-50 text-teal-900'],
+          ['Low Stock (<5)', fin.lowStockCount, 'bg-rose-50 text-rose-900'], ['Total Orders', db.orders.length, 'bg-purple-50 text-purple-900']
+        ];
+        content = `
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            ${cards.map(([l,v,c]) => `<div class="${c} p-5 rounded-xl border border-slate-200/70"><p class="text-xs opacity-75 font-medium">${l}</p><p class="text-2xl font-bold mt-2">${v}</p></div>`).join('')}
+          </div>
+          <div class="bg-white p-6 rounded-xl border mt-6">
+            <h3 class="font-semibold mb-3">Recent Orders</h3>
+            ${db.orders.length ? `<div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-xs text-slate-500 border-b"><tr><th class="py-2">Order ID</th><th>Date</th><th>Customer</th><th>Payment</th><th>Total</th><th>Status</th></tr></thead><tbody class="divide-y">
+              ${db.orders.slice(0,6).map(o => `<tr><td class="py-2 font-medium">${esc(o.id)}</td><td class="text-xs text-slate-500">${fmtDate(o.createdAt)}</td><td>${esc(o.customerName)} (${esc(o.phone)})</td><td>${esc(o.paymentMethod)}</td><td>${money(o.total)}</td><td><span class="px-2 py-0.5 text-xs bg-slate-100 rounded">${o.status}</span></td></tr>`).join('')}
+            </tbody></table></div>` : `<p class="text-sm text-slate-500">No orders placed yet.</p>`}
+          </div>`;
+      } else if (ui.adminTab === 'ORDERS') {
+        const list = db.orders.filter(o => ui.orderFilter === 'ALL' || o.status === ui.orderFilter);
+        content = `
+          <div class="bg-white p-6 rounded-xl border space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-3">
+              <h2 class="font-semibold text-lg">Order Management</h2>
+              <select onchange="ui.orderFilter=this.value;render()" class="border rounded-lg px-3 py-1.5 text-sm">
+                ${['ALL','PENDING','CONFIRMED','PROCESSING','SHIPPED','DELIVERED','CANCELLED','RETURNED'].map(st => `<option value="${st}" ${ui.orderFilter===st?'selected':''}>${st}</option>`).join('')}
+              </select>
+            </div>
+            ${list.length ? list.map(o => `
+              <div class="border rounded-lg p-4 text-sm space-y-2">
+                <div class="flex flex-wrap justify-between gap-2">
+                  <div><span class="font-bold">${esc(o.id)}</span> — ${esc(o.customerName)} (${esc(o.phone)})<p class="text-xs text-slate-500">${fmtDate(o.createdAt)}</p><p class="text-xs text-slate-500">${esc(o.address)}</p></div>
+                  <div class="flex items-center gap-2"><span class="font-bold">${money(o.total)}</span>
+                    <select onchange="updateOrderStatus('${o.id}',this.value)" class="border rounded px-2 py-1 text-xs bg-slate-50">
+                      ${['PENDING','CONFIRMED','PROCESSING','SHIPPED','DELIVERED','CANCELLED','RETURNED'].map(st => `<option value="${st}" ${o.status===st?'selected':''}>${st}</option>`).join('')}
+                    </select>
+                  </div>
+                </div>
+                <div class="text-xs text-slate-600">Payment: <strong>${esc(o.paymentMethod)}</strong> ${o.txId ? `| TxID: <code>${esc(o.txId)}</code>` : ''} | Stock: ${o.stockDeducted ? 'Deducted' : 'Restored'}</div>
+                <div class="text-xs bg-slate-50 p-2 rounded">${o.items.map(i => `${esc(i.name)} (${esc(i.color)}/${esc(i.size)}) x${i.qty}`).join(', ')}</div>
+              </div>`).join('') : `<p class="text-sm text-slate-500">No orders match this filter.</p>`}
+          </div>`;
+      } else if (ui.adminTab === 'PRODUCTS') {
+        content = `
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <form onsubmit="saveProduct(event)" class="bg-white p-5 rounded-xl border space-y-3 text-sm h-fit">
+              <h2 class="font-semibold text-base">Add New Product</h2>
+              <input required name="name" placeholder="Product Name" class="w-full border rounded px-3 py-2" />
+              <div class="grid grid-cols-2 gap-2">
+                <input required name="sku" placeholder="SKU (e.g. SH-09)" class="border rounded px-3 py-2" />
+                <select name="category" class="border rounded px-3 py-2"><option>Shirts</option><option>T-Shirts</option><option>Pants</option><option>Jeans</option><option>Trousers</option></select>
+              </div>
+              <div class="space-y-1.5">
+                <input id="newProdImgUrl" name="imageUrl" placeholder="Photo URL (https://...) OR upload below" class="w-full border rounded px-3 py-2 text-xs" />
+                <label class="inline-block text-xs bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded cursor-pointer border">
+                  Upload Photo from Device <input type="file" accept="image/*" onchange="compressAndFillImage(this,'newProdImgUrl')" class="hidden" />
+                </label>
+              </div>
+              <input name="videoUrl" placeholder="Product Video Link (YouTube / Shorts / MP4 - Optional)" class="w-full border rounded px-3 py-2 text-xs" />
+              <textarea name="description" placeholder="Product description" class="w-full border rounded px-3 py-2"></textarea>
+              <p class="text-xs font-semibold text-slate-600 pt-1">Initial Size, Price & Cost</p>
+              <div class="grid grid-cols-3 gap-2">
+                <input name="vColor" value="Black" placeholder="Color" class="border rounded px-2 py-1.5" />
+                <input name="vHex" type="color" value="#1A1A1A" class="border rounded h-9 w-full" />
+                <select name="vSize" class="border rounded px-2 py-1.5"><option>S</option><option selected>M</option><option>L</option><option>XL</option><option>XXL</option></select>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input required type="number" name="vCost" placeholder="Purchase Cost (৳)" class="border rounded px-2 py-1.5" />
+                <input required type="number" name="vPrice" placeholder="Selling Price (৳)" class="border rounded px-2 py-1.5" />
+                <input type="number" name="vDiscount" placeholder="Discount Price (Opt)" class="border rounded px-2 py-1.5" />
+                <input required type="number" name="vStock" placeholder="Stock Qty" class="border rounded px-2 py-1.5" />
+              </div>
+              <button type="submit" class="w-full bg-[#121521] text-white py-2.5 rounded-lg font-medium">Save Product</button>
+            </form>
+
+            <div class="xl:col-span-2 bg-white p-5 rounded-xl border space-y-4">
+              <div class="flex justify-between items-center">
+                <h2 class="font-semibold text-base">Catalog — Edit Prices, Costs, Sizes & Stock</h2>
+                <button onclick="clearSampleProducts()" class="text-xs text-rose-600 underline">Remove Sample Products</button>
+              </div>
+              <div class="space-y-4">
+                ${db.products.map(p => `
+                  <div class="border rounded-lg p-4 space-y-3 text-sm">
+                    <div class="flex justify-between items-start gap-3">
+                      <div class="flex gap-3">
+                        <img src="${esc(p.image)}" onerror="fallbackImg(this)" class="w-12 h-14 object-cover rounded bg-slate-100" />
+                        <div>
+                          <p class="font-semibold">${esc(p.name)} ${p.isSample ? '<span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">Sample</span>' : ''}</p>
+                          <p class="text-xs text-slate-500">${esc(p.category)} • SKU: ${esc(p.sku)} ${p.videoUrl ? '• ▶ Video Added' : ''}</p>
+                        </div>
+                      </div>
+                      <div class="flex gap-3 text-xs">
+                        <button onclick="ui.editingProductId=(ui.editingProductId==='${p.id}'?null:'${p.id}');render()" class="text-blue-600 hover:underline font-medium">Edit Product</button>
+                        <button onclick="deleteProduct('${p.id}')" class="text-rose-600 hover:underline">Delete</button>
+                      </div>
+                    </div>
+
+                    ${ui.editingProductId === p.id ? `
+                      <form onsubmit="saveEditProduct('${p.id}',event)" class="bg-slate-50 border rounded-lg p-3 space-y-2 text-xs">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input required name="name" value="${esc(p.name)}" class="border bg-white rounded px-2 py-1.5" />
+                          <input required name="sku" value="${esc(p.sku)}" class="border bg-white rounded px-2 py-1.5" />
+                          <select name="category" class="border bg-white rounded px-2 py-1.5">${['Shirts','T-Shirts','Pants','Jeans','Trousers'].map(c => `<option ${p.category===c?'selected':''}>${c}</option>`).join('')}</select>
+                        </div>
+                        <div class="flex flex-wrap gap-2 items-center">
+                          <input id="editProdImg_${p.id}" name="imageUrl" value="${esc(p.image)}" placeholder="Image URL" class="flex-1 border bg-white rounded px-2 py-1.5" />
+                          <label class="bg-white border px-2.5 py-1.5 rounded cursor-pointer hover:bg-slate-100">Change Photo <input type="file" accept="image/*" onchange="compressAndFillImage(this,'editProdImg_${p.id}')" class="hidden" /></label>
+                        </div>
+                        <input name="videoUrl" value="${esc(p.videoUrl || '')}" placeholder="YouTube / MP4 Video Link (Optional)" class="w-full border bg-white rounded px-2 py-1.5" />
+                        <textarea name="description" class="w-full border bg-white rounded px-2 py-1.5">${esc(p.description)}</textarea>
+                        <div class="flex gap-2">
+                          <button type="submit" class="bg-blue-600 text-white px-3 py-1.5 rounded font-medium">Save Info</button>
+                          <button type="button" onclick="ui.editingProductId=null;render()" class="border bg-white px-3 py-1.5 rounded">Cancel</button>
+                        </div>
+                      </form>` : ''}
+
+                    <div class="overflow-x-auto">
+                      <table class="w-full text-xs text-left">
+                        <thead class="text-slate-500 border-b"><tr><th class="py-1">Color</th><th>Size</th><th>Cost</th><th>Price</th><th>Disc</th><th>Stock</th><th>Actions</th></tr></thead>
+                        <tbody class="divide-y">
+                          ${p.variants.map(v => ui.editingVariantId === v.id ? `
+                            <tr class="bg-blue-50/50">
+                              <td class="py-1.5"><input id="ev_color_${v.id}" value="${esc(v.color)}" class="border rounded px-1.5 py-1 w-20 bg-white" /></td>
+                              <td><select id="ev_size_${v.id}" class="border rounded px-1 py-1 bg-white">${['S','M','L','XL','XXL'].map(sz => `<option ${v.size===sz?'selected':''}>${sz}</option>`).join('')}</select></td>
+                              <td><input id="ev_cost_${v.id}" type="number" value="${v.cost}" class="border rounded px-1.5 py-1 w-16 bg-white" /></td>
+                              <td><input id="ev_price_${v.id}" type="number" value="${v.price}" class="border rounded px-1.5 py-1 w-16 bg-white" /></td>
+                              <td><input id="ev_disc_${v.id}" type="number" value="${v.discountPrice ?? ''}" class="border rounded px-1.5 py-1 w-16 bg-white" /></td>
+                              <td><input id="ev_stock_${v.id}" type="number" value="${v.stock}" class="border rounded px-1.5 py-1 w-14 bg-white" /></td>
+                              <td class="space-x-1 whitespace-nowrap">
+                                <button type="button" onclick="saveEditVariant('${p.id}','${v.id}')" class="bg-blue-600 text-white px-2 py-1 rounded">Save</button>
+                                <button type="button" onclick="ui.editingVariantId=null;render()" class="border bg-white px-2 py-1 rounded">Cancel</button>
+                              </td>
+                            </tr>` : `
+                            <tr>
+                              <td class="py-1.5">${esc(v.color)}</td><td><strong>${v.size}</strong></td><td>${money(v.cost)}</td><td>${money(v.price)}</td>
+                              <td>${v.discountPrice ? money(v.discountPrice) : '-'}</td>
+                              <td class="${v.stock < 5 ? 'text-rose-600 font-bold' : ''}">${v.stock}</td>
+                              <td class="space-x-1.5 whitespace-nowrap">
+                                <button onclick="adjustVariantStock('${p.id}','${v.id}',-1)" class="px-1.5 border rounded">-</button>
+                                <button onclick="adjustVariantStock('${p.id}','${v.id}',1)" class="px-1.5 border rounded">+</button>
+                                <button onclick="ui.editingVariantId='${v.id}';render()" class="text-blue-600 hover:underline ml-1">Edit</button>
+                                <button onclick="deleteVariant('${p.id}','${v.id}')" class="text-rose-600 hover:underline">Del</button>
+                              </td>
+                            </tr>`).join('')}
+                        </tbody>
+                      </table>
+                    </div>
+                    <form onsubmit="addVariantToProduct('${p.id}',event)" class="flex flex-wrap gap-2 pt-2 border-t text-xs">
+                      <input required name="color" placeholder="Color" class="border rounded px-2 py-1 w-20" />
+                      <input name="colorHex" type="color" value="#1A1A1A" class="border rounded h-7 w-8" />
+                      <select name="size" class="border rounded px-2 py-1"><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option></select>
+                      <input required type="number" name="cost" placeholder="Cost" class="border rounded px-2 py-1 w-16" />
+                      <input required type="number" name="price" placeholder="Price" class="border rounded px-2 py-1 w-16" />
+                      <input type="number" name="discountPrice" placeholder="Disc" class="border rounded px-2 py-1 w-16" />
+                      <input required type="number" name="stock" placeholder="Qty" class="border rounded px-2 py-1 w-14" />
+                      <button type="submit" class="bg-slate-800 text-white px-3 py-1 rounded">+ Add Size/Color</button>
+                    </form>
+                  </div>`).join('')}
+              </div>
+            </div>
+          </div>`;
+      } else if (ui.adminTab === 'EXPENSES') {
+        content = `
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <form onsubmit="addExpense(event)" class="bg-white p-5 rounded-xl border space-y-3 text-sm h-fit">
+              <h2 class="font-semibold">Record Business Expense</h2>
+              <select name="category" class="w-full border rounded px-3 py-2"><option>Shop Rent</option><option>Electricity Bill</option><option>Employee Salary</option><option>Delivery Charge</option><option>Packaging Cost</option><option>Marketing Expense</option><option>Other</option></select>
+              <input required type="number" name="amount" placeholder="Amount (BDT)" class="w-full border rounded px-3 py-2" />
+              <input type="date" name="date" value="${new Date().toISOString().slice(0,10)}" class="w-full border rounded px-3 py-2" />
+              <input name="note" placeholder="Note" class="w-full border rounded px-3 py-2" />
+              <button type="submit" class="w-full bg-[#121521] text-white py-2.5 rounded-lg">Add Expense</button>
+            </form>
+            <div class="md:col-span-2 bg-white p-5 rounded-xl border">
+              <h2 class="font-semibold mb-3">Expense History (Total: ${money(fin.totalExpenses)})</h2>
+              <div class="divide-y text-sm">${db.expenses.map(e => `<div class="py-2.5 flex justify-between"><div><p class="font-medium">${esc(e.category)}</p><p class="text-xs text-slate-500">${esc(e.date)} — ${esc(e.note)}</p></div><p class="font-semibold text-rose-600">-${money(e.amount)}</p></div>`).join('')}</div>
+            </div>
+          </div>`;
+      } else if (ui.adminTab === 'SETTINGS') {
+        const s = db.settings;
+        content = `
+          <form onsubmit="saveSettings(event)" class="bg-white p-6 rounded-xl border space-y-4 text-sm max-w-3xl">
+            <h2 class="font-semibold text-lg">Store, Payment & WhatsApp Settings</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label class="text-xs font-semibold">Store Name</label><input name="storeName" value="${esc(s.storeName)}" class="w-full border rounded p-2 mt-1" /></div>
+              <div><label class="text-xs font-semibold">WhatsApp Number (88017...)</label><input name="whatsappNumber" value="${esc(s.whatsappNumber)}" class="w-full border rounded p-2 mt-1" /></div>
+              <div><label class="text-xs font-semibold">Contact Phone</label><input name="contactPhone" value="${esc(s.contactPhone)}" class="w-full border rounded p-2 mt-1" /></div>
+              <div><label class="text-xs font-semibold">Admin Password</label><input name="adminPass" value="${esc(s.adminPass)}" class="w-full border rounded p-2 mt-1" /></div>
+              <div class="sm:col-span-2"><label class="text-xs font-semibold">Announcement Bar</label><input name="announcement" value="${esc(s.announcement)}" class="w-full border rounded p-2 mt-1" /></div>
+              <div class="sm:col-span-2"><label class="text-xs font-semibold">Hero Title</label><input name="heroTitle" value="${esc(s.heroTitle)}" class="w-full border rounded p-2 mt-1" /></div>
+              <div class="sm:col-span-2"><label class="text-xs font-semibold">Hero Subtitle</label><input name="heroSubtitle" value="${esc(s.heroSubtitle)}" class="w-full border rounded p-2 mt-1" /></div>
+              <div class="sm:col-span-2"><label class="text-xs font-semibold">Hero Image URL</label><input name="heroImage" value="${esc(s.heroImage)}" class="w-full border rounded p-2 mt-1" /></div>
+              <div class="sm:col-span-2"><label class="text-xs font-semibold">Business Address</label><input name="address" value="${esc(s.address)}" class="w-full border rounded p-2 mt-1" /></div>
+              <div><label class="text-xs font-semibold">Inside Dhaka (৳)</label><input type="number" name="insideDhakaCharge" value="${s.insideDhakaCharge}" class="w-full border rounded p-2 mt-1" /></div>
+              <div><label class="text-xs font-semibold">Outside Dhaka (৳)</label><input type="number" name="outsideDhakaCharge" value="${s.outsideDhakaCharge}" class="w-full border rounded p-2 mt-1" /></div>
+              <div><label class="text-xs font-semibold">Free Delivery Over (৳)</label><input type="number" name="freeDeliveryOver" value="${s.freeDeliveryOver}" class="w-full border rounded p-2 mt-1" /></div>
+              <div><label class="text-xs font-semibold">bKash Number</label><input name="bkashNumber" value="${esc(s.bkashNumber)}" class="w-full border rounded p-2 mt-1" /></div>
+              <div><label class="text-xs font-semibold">Nagad Number</label><input name="nagadNumber" value="${esc(s.nagadNumber)}" class="w-full border rounded p-2 mt-1" /></div>
+              <div><label class="text-xs font-semibold">Bank Info</label><input name="bankInfo" value="${esc(s.bankInfo)}" class="w-full border rounded p-2 mt-1" /></div>
+            </div>
+            <button type="submit" class="bg-[#121521] text-white px-6 py-2.5 rounded-lg font-medium">Save Settings</button>
+            <div class="pt-4 border-t flex flex-wrap gap-3">
+              <button type="button" onclick="exportBackup()" class="px-4 py-2 border rounded-lg text-xs font-medium">Export Backup (.json)</button>
+              <label class="px-4 py-2 border rounded-lg text-xs font-medium cursor-pointer">Restore Backup <input type="file" accept=".json" onchange="importBackup(this)" class="hidden" /></label>
+            </div>
+          </form>`;
+      }
+
+      return `
+        <div class="min-h-screen bg-[#F4F6FA] flex flex-col md:flex-row">
+          <aside class="w-full md:w-64 bg-[#121521] text-slate-300 p-5 flex flex-col justify-between">
+            <div>
+              <div class="text-white font-bold text-lg tracking-wide pb-5 border-b border-slate-800">${esc(db.settings.storeName)}</div>
+              <nav class="mt-5 space-y-1.5 text-sm">
+                ${tabs.map(([k, l]) => `<button onclick="ui.adminTab='${k}';render()" class="w-full text-left px-3 py-2.5 rounded-lg ${ui.adminTab===k?'bg-emerald-500/15 text-emerald-400 font-medium':'hover:bg-slate-800'}">${l}</button>`).join('')}
+              </nav>
+            </div>
+            <div class="pt-6 border-t border-slate-800 space-y-2 text-xs">
+              <button onclick="goToStore()" class="w-full bg-white text-slate-900 py-2 rounded-lg font-semibold">View Customer Store</button>
+              <button onclick="refreshAdmin()" class="w-full border border-slate-600 text-slate-200 py-2 rounded-lg">↻ Refresh Orders</button>
+              <button onclick="logoutAdmin()" class="w-full text-slate-400 py-1 hover:text-white">Logout Admin</button>
+            </div>
+          </aside>
+          <main class="flex-1 p-5 sm:p-8 overflow-y-auto">${content}</main>
+        </div>`;
+    }
+
+    function render() {
+      const root = document.getElementById('app');
+      if (ui.loading && ui.mode === 'STORE') { root.innerHTML = renderLoading(); return; }
+      if (ui.mode === 'ADMIN_LOGIN') root.innerHTML = renderAdminLogin();
+      else if (ui.mode === 'ADMIN' && ui.adminAuthed) root.innerHTML = renderAdmin();
+      else root.innerHTML = renderStorefront();
+    }
+
+    ui.loading = hasApi() && !cacheLoaded;
+    function renderLoading() { return '<div class="min-h-screen flex items-center justify-center text-sm text-stone-500">Loading store…</div>'; }
+    checkAdminHash();
+    render();
+    refreshPublic();
+  </script>
+</body>
+</html>
